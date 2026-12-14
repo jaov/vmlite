@@ -44,7 +44,7 @@ func TestValidateCommandMissingSSHKey(t *testing.T) {
 		"memory": 512,
 		"cpus": 1,
 		"platform": {"type": "linux"},
-		"install": {"type": "prebuilt", "image": {"path": "`+filepath.Join(dir, "disk.qcow2")+`"}},
+		"install": {"type": "prebuilt", "image": {"path": "`+filepath.Join(dir, "disk.qcow2")+`", "format": "raw"}},
 		"ssh": {"key": "`+filepath.Join(dir, "id_ed25519")+`"},
 		"provisioners": [{"type": "shell", "inline": "true"}]
 	}`)
