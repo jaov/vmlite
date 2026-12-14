@@ -1,0 +1,36 @@
+{
+  "name": "macos-sonoma",
+  "memory": 4096,
+  "cpus": 2,
+  "platform": {
+    "type": "macos",
+    "assets": "/vms/macos/OSX-KVM"
+  },
+  "install": {
+    "type": "manual",
+    "media": [
+      {
+        "path": "/vms/macos/BaseSystem.img",
+        "format": "raw",
+        "bus": "sata",
+        "transient": true
+      }
+    ]
+  },
+  "storage": {
+    "disks": [
+      {
+        "role": "system",
+        "size": 48,
+        "bus": "sata"
+      }
+    ]
+  },
+  "graphics": {
+    "type": "vnc",
+    "listen": "127.0.0.1"
+  },
+  "network": {
+    "mode": "default"
+  }
+}

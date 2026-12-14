@@ -65,13 +65,10 @@ func TestFedoraKickstart(t *testing.T) {
 		Name:     name,
 		Memory:   2048,
 		CPUs:     2,
-		Firmware: firmwareBIOS,
-		Source: Source{
-			Type:      sourceISO,
-			Path:      iso,
-			Installer: &Installer{Type: "fedora_kickstart"},
-		},
-		Disk:     Disk{Size: 8, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2},
+		Platform: Platform{Type: platformGeneric},
+		Boot:     Boot{Firmware: firmwareBIOS},
+		Install:  Install{Type: installISO, Image: &Image{Path: iso}, Answer: &Answer{Type: "fedora_kickstart"}},
+		Storage:  Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 8, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2}}},
 		Network:  Network{Mode: networkModeDefault},
 		Graphics: Graphics{Type: graphicsNone},
 		Provisioners: []Provisioner{

@@ -39,6 +39,15 @@ Create or start the VM.
 .B init
 Write a starter JSON configuration from an embedded example template.
 .TP
+.B adopt
+Attach vmlite state and a compiled specification to an existing libvirt
+domain without recreating it.
+.TP
+.B render
+Print the compiled VM specification or the exact virt-install command. Use
+.B \-\-format json
+to print the specification.
+.TP
 .B provision
 Run pending provisioners, or finish an automated installer. The argument may
 be a config path or a managed VM name.

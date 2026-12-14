@@ -104,14 +104,15 @@ func TestWindowsPEBoot(t *testing.T) {
 		Name:     name,
 		Memory:   1024,
 		CPUs:     2,
-		Firmware: firmwareBIOS,
-		Source:   Source{Type: sourceISO, Path: stateISO},
-		Disk:     Disk{Size: 1, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2},
+		Platform: Platform{Type: platformGeneric},
+		Boot:     Boot{Firmware: firmwareBIOS},
+		Install:  Install{Type: installManual, Media: []Media{{Path: stateISO, Device: "cdrom"}}},
+		Storage: Storage{Disks: []StorageDisk{
+			{Role: roleSystem, Size: 1, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2},
+			{Role: roleData, Path: markerDisk, Format: diskFormatRaw},
+		}},
 		Network:  Network{Mode: networkModeDefault},
 		Graphics: Graphics{Type: graphicsVNC, Listen: "127.0.0.1"},
-		ExtraDisks: []ExtraDisk{
-			{Path: markerDisk, Device: "disk", Format: diskFormatRaw},
-		},
 	}
 	configPath := writeConfig(t, cfg)
 

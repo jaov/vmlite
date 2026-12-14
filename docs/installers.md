@@ -1,226 +1,200 @@
-# Installers and guest sources
+# Installation strategies
 
-`vmlite` supports cloud images, prebuilt disks, and unattended ISO installers.
-Cloud images, installer ISOs, and imported disks can use `source.url` with a
-required `sha256` and optional cache.
+Each configuration selects a `platform` (hardware) and an `install` strategy
+(media and lifecycle).
 
-## Linux cloud images
+## Cloud images
 
 ```json
-"source": {
-  "type": "cloud_image",
-  "path": "/var/cache/vmlite/ubuntu-24.04.img"
+{
+  "platform": { "type": "linux" },
+  "install": {
+    "type": "cloud_image",
+    "image": { "path": "/var/cache/vmlite/ubuntu-24.04.img" }
+  },
+  "storage": { "disks": [ { "role": "system", "size": 20 } ] }
 }
 ```
 
-Cloud images boot through an overlay. Provisioners can use a generated ed25519
-key injected through NoCloud `vendor-data`.
+- Creates a qcow2 overlay over the image.
+- Injects NoCloud `meta-data`/`user-data` and an SSH key when provisioners or
+  `ssh` settings are present.
+- `vmlite up` waits for SSH and runs provisioners.
 
-## Ubuntu autoinstall
+URL images require `sha256`; add `cache` to choose a download directory.
+
+## Prebuilt disks
 
 ```json
-"source": {
-  "type": "iso",
-  "path": "/isos/ubuntu-24.04-live-server-amd64.iso",
-  "installer": { "type": "ubuntu_autoinstall" }
+{
+  "platform": { "type": "linux" },
+  "install": { "type": "prebuilt", "image": { "path": "/images/postgres.qcow2" } },
+  "ssh": { "user": "deploy", "key": "/home/me/.ssh/id_ed25519" }
 }
 ```
 
-- Attaches a `CIDATA` seed with `user-data` and `meta-data`.
-- Boots with `autoinstall` through `--location`.
-- Generated answer file installs OpenSSH, the configured user, and NOPASSWD
-  sudo.
-- `vmlite up` starts the installer and returns.
-- `vmlite provision` waits for the installer to shut off, ejects the media,
-  boots the installed disk, waits for SSH, and runs provisioners.
+Boots an already-installed disk and provisions immediately. `ssh.key` is
+required.
 
-## Fedora kickstart
+## ISO installers
+
+Autoinstall:
 
 ```json
-"source": {
-  "type": "iso",
-  "path": "/isos/Fedora-Server-dvd-x86_64-42-1.1.iso",
-  "installer": { "type": "fedora_kickstart" }
+{
+  "platform": { "type": "linux" },
+  "boot": { "firmware": "bios" },
+  "install": {
+    "type": "iso",
+    "image": { "path": "/isos/ubuntu-24.04.iso" },
+    "answer": { "type": "ubuntu_autoinstall" },
+    "completion": "shutdown"
+  },
+  "storage": { "disks": [ { "role": "system", "size": 8 } ] }
 }
 ```
 
-- Attaches an `OEMDRV` seed containing `ks.cfg`.
-- Anaconda discovers it automatically.
-- The default kickstart installs the Fedora Server environment, creates the
-  SSH user, installs the generated key, enables sshd, and grants NOPASSWD sudo.
-- Uses the same install-completion and finalization path as Ubuntu.
+Supported answers:
 
-## Debian preseed
+| `answer.type` | Distro |
+|---|---|
+| `ubuntu_autoinstall` | Ubuntu live-server autoinstall |
+| `fedora_kickstart` | Fedora/Anaconda kickstart |
+| `debian_preseed` | Debian installer preseed |
+| `arch_script` | archiso scripted install |
+| `windows_autounattend` | Windows Setup autounattend.xml |
+
+`install.completion` is `shutdown` (wait for the installer to power off, boot
+the disk, then wait for SSH) or `ssh` (wait for SSH directly). `manual` is
+implicit for hand-installed media.
+
+Windows example:
 
 ```json
-"source": {
-  "type": "iso",
-  "path": "/var/tmp/vmlite-cache/debian-13.7.0-amd64-netinst.iso",
-  "installer": { "type": "debian_preseed" }
+{
+  "platform": { "type": "windows" },
+  "boot": { "firmware": "uefi", "secure_boot": true },
+  "tpm": { "version": "2.0" },
+  "install": {
+    "type": "iso",
+    "image": { "path": "/isos/windows-11.iso" },
+    "answer": {
+      "type": "windows_autounattend",
+      "windows": { "image_index": 1, "timezone": "UTC" }
+    }
+  },
+  "storage": { "disks": [ { "role": "system", "size": 64, "bus": "sata" } ] }
 }
 ```
 
-- The netinst ISO is remastered with `/preseed.cfg`.
-- Boots with `preseed/file=/cdrom/preseed.cfg`.
-- Remastering requires `xorriso`.
-- `pkgsel` installs `openssh-server` and `sudo` from the guest’s package mirror.
-
-The Debian install/remaster/finalization path was verified. Full SSH
-provisioning depends on guest access to a package mirror.
-
-## Arch scripted install
+## Install trees and PXE
 
 ```json
-"source": {
-  "type": "iso",
-  "path": "/isos/archlinux-2026.11.01-x86_64.iso",
-  "installer": { "type": "arch_script" }
+"install": { "type": "tree", "url": "https://mirror/install-tree", "extra_args": "console=ttyS0" }
+```
+
+```json
+"install": { "type": "pxe" }
+```
+
+## Manual installs
+
+Attach one or more media and install interactively:
+
+```json
+{
+  "platform": { "type": "freebsd" },
+  "boot": { "firmware": "bios" },
+  "install": {
+    "type": "manual",
+    "media": [ { "path": "/isos/openbsd79.iso", "device": "cdrom" } ]
+  },
+  "storage": { "disks": [ { "role": "system", "size": 8 } ] },
+  "ssh": { "user": "deploy", "key": "/home/me/.ssh/id_ed25519" }
 }
 ```
 
-- The ISO is remastered with `/vmlite-arch-install.sh`.
-- The live ISO is booted with an explicit kernel/initrd and
-  `script=/run/archiso/bootmnt/vmlite-arch-install.sh`.
-- The default script partitions `/dev/vda`, installs `base`, `linux`,
-  `linux-firmware`, `grub`, `openssh`, `sudo`, and `dhcpcd`, configures GRUB
-  for BIOS and serial console output, enables `sshd` and `dhcpcd`, then powers
-  off.
-- The installed system boots from disk, obtains DHCP, and accepts the generated
-  SSH key.
-- `vmlite up` starts the installer and returns; `vmlite provision` waits for
-  shutdown, ejects the media, boots the installed disk, waits for SSH, and runs
-  provisioners.
+`vmlite up` starts the VM and returns. After installing and authorizing the
+key, run `vmlite provision`.
 
-Requirements:
-
-- `firmware: "bios"`; direct kernel boot is not implemented for UEFI.
-- Guest network access to Arch package mirrors.
-- `xorriso` on the host for remastering.
-- At least 2 GiB of guest memory. The live environment uses a 1 GiB cowspace.
-
-Custom scripts can be supplied with `installer.inline` or `installer.config`
-and use the usual placeholders:
-
-- `{{VMLITE_HOSTNAME}}`
-- `{{VMLITE_SSH_USER}}`
-- `{{VMLITE_SSH_AUTHORIZED_KEY}}`
-
-The Arch installer was verified end to end on this host.
-
-## Windows autounattend
+## macOS (OpenCore)
 
 ```json
-"source": {
-  "type": "iso",
-  "path": "/isos/windows-server.iso",
-  "installer": {
-    "type": "windows_autounattend",
-    "windows": { "image_index": 1 }
-  }
+{
+  "name": "macos-sonoma",
+  "memory": 4096,
+  "cpus": 2,
+  "platform": {
+    "type": "macos",
+    "assets": "/vms/macos/OSX-KVM"
+  },
+  "install": {
+    "type": "manual",
+    "media": [
+      { "path": "/vms/macos/BaseSystem.img", "format": "raw", "bus": "sata", "transient": true }
+    ]
+  },
+  "storage": { "disks": [ { "role": "system", "size": 48, "bus": "sata" } ] },
+  "graphics": { "type": "vnc" },
+  "network": { "mode": "default" }
 }
 ```
 
-Generated defaults include:
+Assets:
 
-- UEFI/GPT or BIOS/MBR disk layout
-- image index selection
-- Administrator password
-- OpenSSH Server capability installation
-- `administrators_authorized_keys` with strict ACLs
-- SSH firewall rule
-- OOBE suppression
-
-`ssh.user` defaults to `Administrator`. Install completion is SSH-based:
-`vmlite provision` waits for the installed Windows guest instead of waiting for
-the installer to shut off.
-
-If `windows.admin_password` is omitted, vmlite generates a password and writes
-it to `.vmlite/<name>/windows-admin-password` (`0600`). `up` and `status` print
-the path.
-
-Windows 11 may require:
-
-```json
-"firmware": "uefi",
-"secure_boot": true,
-"tpm": { "version": "2.0" }
+```text
+OpenCore/OpenCore.qcow2
+OVMF_CODE_4M.fd
+OVMF_VARS-1920x1080.fd
 ```
 
-`disk.bus: "sata"` avoids virtio driver injection during Setup.
-
-For custom media, supply `installer.config` with placeholders:
-
-- `{{VMLITE_HOSTNAME}}`
-- `{{VMLITE_SSH_USER}}`
-- `{{VMLITE_SSH_AUTHORIZED_KEY}}`
-
-The generated default targets Windows Server evaluation media. It uses
-`Add-WindowsCapability` for OpenSSH, which needs the capability payload or
-Windows Update.
-
-> **Status:** Windows install and WinPE paths are implemented and unit-tested,
-> but have not been exercised end to end on this host. A practical Windows
-> guest needs a 30–64 GiB disk; this environment lacks the space. The gated
-> tests skip when media or space is unavailable.
-
-## Windows PE
-
-WinPE is a small Microsoft boot image for CI. Build it on Windows with the
-Windows ADK + WinPE add-on:
-
-```powershell
-.\scripts\build-winpe.ps1 -Output .\artifacts\winpe-vmlite.iso
-```
-
-`scripts/winpe/startnet.cmd` writes a marker to a FAT data disk and calls
-`wpeutil shutdown`. The Linux test verifies the marker:
+These ship with [OSX-KVM](https://github.com/kholia/OSX-KVM). Download Apple's
+recovery image and convert it:
 
 ```bash
-VMLITE_TEST_WINPE=1 \
-VMLITE_TEST_WINPE_ISO=/artifacts/winpe-vmlite.iso \
-  go test -tags integration -run TestWindowsPEBoot -v ./...
+python3 fetch-macOS-v2.py -s sonoma
+dmg2img -i BaseSystem.dmg BaseSystem.img   # sudo apt install dmg2img
 ```
 
-WinPE validates Windows boot and media plumbing without a full installation.
+Host preparation:
 
-## Manual ISO and prebuilt disk provisioning
-
-FreeBSD, OpenBSD, NetBSD, or any other guest can be provisioned after a manual
-install or from a prebuilt disk. Arch also has the automated `arch_script`
-installer above.
-
-### Manual ISO
-
-```json
-"source": { "type": "iso", "path": "/isos/openbsd.iso" },
-"ssh": {
-  "user": "deploy",
-  "key": "/home/me/.ssh/id_ed25519"
-},
-"provisioners": [
-  { "type": "shell", "path": "./provision/setup.sh" }
-]
+```bash
+sudo sh -c 'echo 1 > /sys/module/kvm/parameters/ignore_msrs'
+sudo sh -c 'printf "options kvm ignore_msrs=Y report_ignored_msrs=0\n" > /etc/modprobe.d/kvm-macos.conf'
 ```
 
-- `ssh.key` is required; vmlite does not generate a key it cannot deliver.
-- `vmlite up` starts the installer and never provisions it.
-- Install the OS, authorize the key, then run `vmlite provision`.
+The `macos` platform supplies:
 
-### Prebuilt disk
+- q35, Skylake CPU features, OpenCore loader, per-VM NVRAM
+- `isa-applesmc` with the standard OSK
+- SATA system/media disks and transient media
+- USB tablet+keyboard (macOS has no PS/2 drivers)
+- VMware SVGA video and VNC
+- A virtio NIC pinned to `pcie.0` slot 4, because macOS's virtio-net driver
+  does not bind behind a libvirt PCIe root port
 
-```json
-"source": { "type": "disk", "path": "/images/ubuntu-postgres.qcow2" },
-"ssh": {
-  "user": "deploy",
-  "key": "/home/me/.ssh/id_ed25519"
-},
-"provisioners": [
-  { "type": "shell", "path": "./provision/setup.sh" }
-]
+Install flow:
+
+1. `vmlite up macos.json`
+2. Open the console: `vmlite console --type vnc macos-vmlite`, then
+   `virt-viewer -c qemu:///system macos-vmlite`
+3. In Recovery, erase the 48 GB system disk as APFS and reinstall macOS.
+4. Enable **System Settings → General → Sharing → Remote Login**.
+5. Authorize `ssh.key`, then run `vmlite provision`.
+
+`ssh.user` and `ssh.key` are required for macOS provisioning. The install
+media stays attached; OpenCore boots the installed system from the target
+disk.
+
+### Stopping a macOS guest
+
+macOS answers an ACPI shutdown with a confirmation dialog, so `vmlite stop`
+can time out while the guest is running. Either shut down from the Apple menu,
+or use:
+
+```bash
+vmlite stop --force --timeout 30s macos.json
 ```
 
-- `ssh.key` is required.
-- `vmlite up` starts the disk and auto-provisions because the OS is already
-  installed.
-- Use `ssh.user: "root"` for guests without sudo; root provisioning skips
-  `sudo`.
+`--force` destroys the domain if the graceful shutdown does not complete; APFS
+recovers cleanly on the next boot.

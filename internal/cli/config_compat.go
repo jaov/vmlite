@@ -5,26 +5,50 @@ import "vmlite/internal/config"
 // Compatibility aliases and wrappers while the root package is split into
 // internal packages. New code should use internal/config directly.
 type Config = config.Config
-type TPM = config.TPM
-type Source = config.Source
-type Installer = config.Installer
+type Platform = config.Platform
+type Boot = config.Boot
+type Install = config.Install
+type Image = config.Image
+type Media = config.Media
+type Answer = config.Answer
 type WindowsInstaller = config.WindowsInstaller
-type Disk = config.Disk
+type Storage = config.Storage
+type StorageDisk = config.StorageDisk
+type TPM = config.TPM
 type Mount = config.Mount
 type Network = config.Network
+type PCIAddress = config.PCIAddress
 type Graphics = config.Graphics
-type ExtraDisk = config.ExtraDisk
+type Devices = config.Devices
+type Video = config.Video
+type Input = config.Input
+type QEMU = config.QEMU
 type SSHConfig = config.SSHConfig
 type Provisioner = config.Provisioner
 type Upload = config.Upload
 
 const (
-	sourceNone        = config.SourceNone
-	sourceCloudImage  = config.SourceCloudImage
-	sourceInstallTree = config.SourceInstallTree
-	sourceISO         = config.SourceISO
-	sourceDisk        = config.SourceDisk
-	sourcePXE         = config.SourcePXE
+	platformLinux   = config.PlatformLinux
+	platformWindows = config.PlatformWindows
+	platformMacOS   = config.PlatformMacOS
+	platformFreeBSD = config.PlatformFreeBSD
+	platformGeneric = config.PlatformGeneric
+
+	installNone       = config.InstallNone
+	installCloudImage = config.InstallCloudImage
+	installPrebuilt   = config.InstallPrebuilt
+	installPXE        = config.InstallPXE
+	installTree       = config.InstallTree
+	installISO        = config.InstallISO
+	installManual     = config.InstallManual
+
+	completionManual   = config.CompletionManual
+	completionShutdown = config.CompletionShutdown
+	completionSSH      = config.CompletionSSH
+
+	roleSystem = config.RoleSystem
+	roleData   = config.RoleData
+	roleCDROM  = config.RoleCDROM
 
 	firmwareBIOS = config.FirmwareBIOS
 	firmwareUEFI = config.FirmwareUEFI
@@ -41,6 +65,14 @@ const (
 	graphicsNone  = config.GraphicsNone
 	graphicsVNC   = config.GraphicsVNC
 	graphicsSPICE = config.GraphicsSPICE
+
+	videoVGA    = config.VideoVGA
+	videoCirrus = config.VideoCirrus
+	videoVMVGA  = config.VideoVMVGA
+	videoVirtio = config.VideoVirtio
+	videoQXL    = config.VideoQXL
+	videoBochs  = config.VideoBochs
+	videoRAMFB  = config.VideoRAMFB
 
 	diskFormatAuto  = config.DiskFormatAuto
 	diskFormatQCOW2 = config.DiskFormatQCOW2

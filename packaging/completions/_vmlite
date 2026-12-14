@@ -5,6 +5,8 @@ _vmlite() {
     commands=(
         'up:Create or start the VM'
         'init:Write a starter config from an example template'
+        'adopt:Attach state and a compiled spec to an existing domain'
+        'render:Print the compiled spec or virt-install command'
         'provision:Run pending provisioners or finish an installer'
         'status:Show VM, installer, IP, and provisioner state'
         'start:Start a stopped VM'
@@ -74,6 +76,19 @@ _vmlite() {
                         '--force[destroy if graceful shutdown times out]' \
                         '--dry-run[print actions without changing anything]' \
                         '*:name or config:_files'
+                    ;;
+                adopt)
+                    _arguments \
+                        '--state-dir[state directory]:dir:_files -/' \
+                        '--force[replace existing state]' \
+                        '--help[show help]'
+                    ;;
+                render)
+                    _arguments \
+                        '--state-dir[state directory]:dir:_files -/' \
+                        '--connect[libvirt connection URI]:uri:' \
+                        '--format[output format]:format:(virt-install json)' \
+                        '--help[show help]'
                     ;;
                 provision)
                     _arguments \

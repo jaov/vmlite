@@ -17,8 +17,9 @@ func commandFixture(t *testing.T) (configPath, stateDir, stateFile string) {
 		"name": "cmd-test",
 		"memory": 256,
 		"cpus": 1,
-		"source": {"type": "none"},
-		"disk": {"size": 1}
+		"platform": {"type": "generic"},
+		"install": {"type": "none"},
+		"storage": {"disks": [{"role": "system", "size": 1}]}
 	}`), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}

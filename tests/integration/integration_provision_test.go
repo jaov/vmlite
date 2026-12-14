@@ -65,9 +65,10 @@ func TestProvisioners(t *testing.T) {
 		Memory:    1024,
 		CPUs:      2,
 		OSVariant: "ubuntu24.04",
-		Firmware:  firmwareBIOS,
-		Source:    Source{Type: sourceCloudImage, Path: staged},
-		Disk:      Disk{Size: 5, Path: overlay, Format: diskFormatQCOW2},
+		Platform:  Platform{Type: platformGeneric},
+		Boot:      Boot{Firmware: firmwareBIOS},
+		Install:   Install{Type: installCloudImage, Image: &Image{Path: staged}},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 5, Path: overlay, Format: diskFormatQCOW2}}},
 		Network:   Network{Mode: networkModeDefault},
 		Graphics:  Graphics{Type: graphicsNone},
 		Provisioners: []Provisioner{

@@ -9,7 +9,7 @@ import (
 )
 
 func TestHashConfig(t *testing.T) {
-	cfg := Config{Name: "dev", Memory: 1024, CPUs: 1, Source: Source{Type: sourceNone}, Disk: Disk{Size: 5}}
+	cfg := Config{Name: "dev", Memory: 1024, CPUs: 1, Platform: Platform{Type: platformGeneric}, Install: Install{Type: installNone}, Storage: Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 5}}}}
 	a, err := hashConfig(&cfg)
 	if err != nil {
 		t.Fatalf("hashConfig: %v", err)
@@ -33,23 +33,23 @@ func TestHashConfig(t *testing.T) {
 
 func TestApplyProjectDefaults(t *testing.T) {
 	layout := projectLayout{AssetDir: "/project/.vmlite/dev"}
-	cfg := Config{Source: Source{Type: sourceCloudImage, Path: "/tmp/base.qcow2"}}
-	applyProjectDefaults(&cfg, layout)
-	want := filepath.Join(layout.AssetDir, "disk.qcow2")
-	if cfg.Disk.Path != want {
-		t.Fatalf("Disk.Path = %q, want %q", cfg.Disk.Path, want)
+	cloud := Config{Platform: Platform{Type: platformLinux}, Install: Install{Type: installCloudImage, Image: &Image{Path: "/tmp/base.qcow2"}}}
+	applyProjectDefaults(&cloud, layout)
+	disk := cloud.SystemDisk()
+	if disk == nil || disk.Path != filepath.Join(layout.AssetDir, "disk.qcow2") {
+		t.Fatalf("cloud disk = %+v", disk)
 	}
 
-	explicit := Config{Source: Source{Type: sourceCloudImage, Path: "/tmp/base.qcow2"}, Disk: Disk{Path: "/tmp/disk.qcow2"}}
+	explicit := Config{Platform: Platform{Type: platformLinux}, Install: Install{Type: installCloudImage, Image: &Image{Path: "/tmp/base.qcow2"}}, Storage: Storage{Disks: []StorageDisk{{Role: roleSystem, Path: "/tmp/disk.qcow2"}}}}
 	applyProjectDefaults(&explicit, layout)
-	if explicit.Disk.Path != "/tmp/disk.qcow2" {
-		t.Fatalf("explicit Disk.Path changed to %q", explicit.Disk.Path)
+	if explicit.SystemDisk().Path != "/tmp/disk.qcow2" {
+		t.Fatalf("explicit disk changed to %q", explicit.SystemDisk().Path)
 	}
 
-	none := Config{Source: Source{Type: sourceNone}}
-	applyProjectDefaults(&none, layout)
-	if none.Disk.Path != "" {
-		t.Fatalf("source.none Disk.Path changed to %q", none.Disk.Path)
+	mac := Config{Platform: Platform{Type: platformMacOS, Assets: "/tmp/assets"}, Install: Install{Type: installManual, Media: []Media{{Path: "/tmp/base.img"}}}, Storage: Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 48}}}}
+	applyProjectDefaults(&mac, layout)
+	if mac.SystemDisk().Path != filepath.Join(layout.AssetDir, "disk.qcow2") {
+		t.Fatalf("macOS disk = %+v", mac.SystemDisk())
 	}
 }
 
@@ -63,9 +63,9 @@ func TestNewState(t *testing.T) {
 	}
 	cfg := &Config{
 		Name:       "dev",
-		Source:     Source{Type: sourceCloudImage, Path: "/tmp/base.qcow2", CloudInit: "/tmp/user-data"},
-		Disk:       Disk{Size: 10, Path: filepath.Join(layout.AssetDir, "disk.qcow2")},
-		Firmware:   firmwareBIOS,
+		Platform:   Platform{Type: platformLinux},
+		Install:    Install{Type: installCloudImage, Image: &Image{Path: "/tmp/base.qcow2"}, CloudInit: "/tmp/user-data"},
+		Storage:    Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 10, Path: filepath.Join(layout.AssetDir, "disk.qcow2")}}},
 		OSVariant:  "debian12",
 		Network:    Network{Mode: networkModeDefault, IP: "192.168.122.50"},
 		NetworkMAC: "52:54:00:aa:bb:cc",
@@ -77,7 +77,7 @@ func TestNewState(t *testing.T) {
 	if st.ImagePath != "/tmp/base.qcow2" {
 		t.Fatalf("ImagePath = %q", st.ImagePath)
 	}
-	if st.DiskPath != cfg.Disk.Path {
+	if st.DiskPath != cfg.SystemDisk().Path {
 		t.Fatalf("DiskPath = %q", st.DiskPath)
 	}
 	if st.SeedPath != filepath.Join(layout.AssetDir, "dev-seed.iso") {
@@ -86,13 +86,16 @@ func TestNewState(t *testing.T) {
 	if st.PoolName != "dev" {
 		t.Fatalf("PoolName = %q", st.PoolName)
 	}
+	if st.Version != 2 {
+		t.Fatalf("Version = %d, want 2", st.Version)
+	}
 	if st.IP != "192.168.122.50" || st.NetworkIP != "192.168.122.50" || st.NetworkMAC != "52:54:00:aa:bb:cc" || st.NetworkName != "default" {
 		t.Fatalf("network state = %+v", st)
 	}
 }
 
 func TestStatusNoState(t *testing.T) {
-	path := writeConfigFile(t, `{"name": "status-dev", "memory": 256, "cpus": 1, "source": {"type": "none"}, "disk": {"size": 1}}`)
+	path := writeConfigFile(t, `{"name":"status-dev","memory":256,"cpus":1,"platform":{"type":"generic"},"install":{"type":"none"},"storage":{"disks":[{"role":"system","size":1}]}}`)
 	err := runStatus([]string{path})
 	if !errors.Is(err, errNotRunning) {
 		t.Fatalf("runStatus = %v, want errNotRunning", err)
@@ -100,7 +103,7 @@ func TestStatusNoState(t *testing.T) {
 }
 
 func TestDestroyNoState(t *testing.T) {
-	path := writeConfigFile(t, `{"name": "destroy-dev", "memory": 256, "cpus": 1, "source": {"type": "none"}, "disk": {"size": 1}}`)
+	path := writeConfigFile(t, `{"name":"destroy-dev","memory":256,"cpus":1,"platform":{"type":"generic"},"install":{"type":"none"},"storage":{"disks":[{"role":"system","size":1}]}}`)
 	err := runDestroy([]string{path})
 	if err == nil {
 		t.Fatal("runDestroy succeeded without state")

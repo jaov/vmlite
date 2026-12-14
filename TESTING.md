@@ -313,16 +313,17 @@ Image-based VM example:
   "memory": 2048,
   "cpus": 2,
   "os_variant": "ubuntu24.04",
-  "firmware": "bios",
-  "source": {
+  "platform": { "type": "linux" },
+  "boot": { "firmware": "bios" },
+  "install": {
     "type": "cloud_image",
-    "path": "/var/cache/vmlite/ubuntu-24.04-minimal-cloudimg-amd64.img",
+    "image": { "path": "/var/cache/vmlite/ubuntu-24.04-minimal-cloudimg-amd64.img" },
     "cloud_init": "/var/tmp/dev-vm-user-data"
   },
-  "disk": {
-    "size": 10,
-    "path": "/var/tmp/dev-vm-overlay.qcow2",
-    "format": "qcow2"
+  "storage": {
+    "disks": [
+      { "role": "system", "size": 10, "path": "/var/tmp/dev-vm-overlay.qcow2", "format": "qcow2" }
+    ]
   },
   "mounts": [
     { "source": "/var/tmp/shared", "target": "shared_data", "type": "9p" }
@@ -332,41 +333,46 @@ Image-based VM example:
 }
 ```
 
-`source.type` selects how the guest boots:
+`install.type` selects how the guest boots:
 
 | Type | Meaning |
 |---|---|
-| `none` | Empty disk, no installation; define and start the VM |
-| `cloud_image` | qcow2/raw base image with an overlay; optional cloud-init seed |
-| `install_tree` | Linux install tree URL; optional `extra_args` |
-| `iso` | Installer ISO; pair with `graphics: "vnc"` or a serial console. An empty `os_variant` falls back to `detect=on,require=off` so distros without an osinfo entry (for example OpenBSD) still boot. |
-| `disk` | Import an existing installed disk |
+| `none` | Empty system disk, no installation |
+| `cloud_image` | Image with an overlay; optional cloud-init seed |
+| `prebuilt` | Import an existing installed disk |
 | `pxe` | Network boot |
+| `tree` | virt-install `--location` install tree |
+| `iso` | Installer ISO; add `install.answer` for unattended installs |
+| `manual` | Attach media and install interactively |
 
 Other fields:
 
-- `firmware`: `bios` (default) or `uefi`.
-- `disk.size` is GiB. `disk.path` is optional. `disk.format` accepts `auto`,
-  `qcow2`, or `raw`. `auto` detects base/source images with `qemu-img`; newly
-  created empty disks default to qcow2.
-- `extra_disks[].format` also accepts `auto`; qemu-img detects the media format.
-  `qemu-img` must be installed when a format is auto-detected.
+- `platform.type`: `linux`, `windows`, `macos`, `freebsd`, or `generic`.
+  macOS requires `platform.assets` (OpenCore + OVMF).
+- `boot.firmware`: `bios` (default) or `uefi`. `boot.loader`/`boot.nvram`
+  select a custom UEFI payload.
+- A `storage.disks` entry with `role: "system"` needs `size` (GiB) or `path`.
+  `format` accepts `auto`, `qcow2`, or `raw`; newly created empty disks default
+  to qcow2.
+- `role: "data"` and `role: "cdrom"` require `path`; `readonly`/`transient`
+  protect the backing file.
+- `install.media[].format` accepts `auto`; qemu-img detects the media format.
 - `mounts[].type`: `9p` (default), `none`, or `virtiofs` (reserved; currently
   rejected).
 - `network.mode`: `auto`, `default`, `user`, or `bridge` (with `network.bridge`).
+  `network.pci` pins the NIC to a PCI slot.
 - `graphics.type`: `none` (default), `vnc`, or `spice`; `graphics.listen`
   defaults to `127.0.0.1`.
 - `autoconsole` defaults to false. Set it to true when you want virt-install to
   attach to the guest console and block.
-- `extra_disks` attaches additional media, for example installer config discs.
 
 Cloud-image behavior:
 
-- `disk.size` is the overlay's virtual size. Create it larger than the base
+- The system disk `size` is the overlay's virtual size. Create it larger than the base
   image so cloud-init's growpart can expand the root filesystem.
-- An explicit `disk.path` is reused as a user-managed disk. An implicit default
+- An explicit system disk `path` is reused as a user-managed disk. An implicit default
   path (`<image-dir>/<name>-overlay.qcow2`) that already exists is an error.
-- `source.cloud_init` is a user-data file. vmlite generates a persistent
+- `install.cloud_init` is a user-data file. vmlite generates a persistent
   NoCloud seed ISO next to the overlay, attaches it as a read-only raw disk,
   and adds the SMBIOS `ds=nocloud` hint. A disk avoids CD-ROM detection races
   during early cloud-init.
@@ -411,7 +417,7 @@ reruns `vmlite provision`, and checks the once script was skipped.
 
 `TestVmliteInGuest` creates an Ubuntu builder VM, runs `vmlite install` inside
 it, verifies nested KVM, installs the static vmlite binary, and creates a tiny
-nested VM with `source.type: none` over `qemu:///session`.
+nested VM with `install.type: none` over `qemu:///session`.
 
 ```bash
 VMLITE_TEST_SELFHOST=1 \

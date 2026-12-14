@@ -338,16 +338,13 @@ ssh_pwauth: false
 		Memory:    2048,
 		CPUs:      2,
 		OSVariant: variant,
-		Firmware:  firmwareBIOS,
-		Source: Source{
-			Type:      sourceCloudImage,
-			Path:      stagedImage,
-			CloudInit: userData,
-		},
-		Disk:     Disk{Size: 10, Path: overlay, Format: diskFormatQCOW2},
-		Network:  Network{Mode: networkModeAuto},
-		Graphics: Graphics{Type: graphicsNone},
-		Mounts:   []Mount{{Source: sharedDir, Target: "shared_data", Type: mountType9P}},
+		Platform:  Platform{Type: platformGeneric},
+		Boot:      Boot{Firmware: firmwareBIOS},
+		Install:   Install{Type: installCloudImage, Image: &Image{Path: stagedImage}, CloudInit: userData},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 10, Path: overlay, Format: diskFormatQCOW2}}},
+		Network:   Network{Mode: networkModeAuto},
+		Graphics:  Graphics{Type: graphicsNone},
+		Mounts:    []Mount{{Source: sharedDir, Target: "shared_data", Type: mountType9P}},
 	}
 	configPath := writeConfig(t, cfg)
 

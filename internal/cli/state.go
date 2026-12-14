@@ -7,12 +7,13 @@ import (
 	"time"
 
 	guestinstall "vmlite/internal/installer"
+	"vmlite/internal/state"
 )
 
 func newState(cfg *Config, layout projectLayout, uri, configHash, uuid string) (*State, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	st := &State{
-		Version:    1,
+		Version:    state.Version,
 		Name:       cfg.Name,
 		ConfigPath: layout.ConfigPath,
 		ConfigHash: configHash,
@@ -23,23 +24,23 @@ func newState(cfg *Config, layout projectLayout, uri, configHash, uuid string) (
 		UpdatedAt:  now,
 	}
 
-	if strings.TrimSpace(cfg.Source.Path) != "" {
-		image, err := filepath.Abs(cfg.Source.Path)
+	if cfg.Install.Image != nil && strings.TrimSpace(cfg.Install.Image.Path) != "" {
+		image, err := filepath.Abs(cfg.Install.Image.Path)
 		if err != nil {
-			return nil, fmt.Errorf("resolve image %q: %w", cfg.Source.Path, err)
+			return nil, fmt.Errorf("resolve image %q: %w", cfg.Install.Image.Path, err)
 		}
 		st.ImagePath = image
 	}
-	if cfg.Source.SHA256 != "" {
-		st.ImageSHA256 = strings.ToLower(cfg.Source.SHA256)
+	if cfg.Install.Image != nil && cfg.Install.Image.SHA256 != "" {
+		st.ImageSHA256 = strings.ToLower(cfg.Install.Image.SHA256)
 	}
-	if strings.TrimSpace(cfg.Disk.Path) != "" {
-		disk, err := filepath.Abs(cfg.Disk.Path)
+	if disk := cfg.SystemDisk(); disk != nil && strings.TrimSpace(disk.Path) != "" {
+		path, err := filepath.Abs(disk.Path)
 		if err != nil {
-			return nil, fmt.Errorf("resolve disk %q: %w", cfg.Disk.Path, err)
+			return nil, fmt.Errorf("resolve disk %q: %w", disk.Path, err)
 		}
-		st.DiskPath = disk
-		if withinDir(layout.AssetDir, disk) {
+		st.DiskPath = path
+		if withinDir(layout.AssetDir, path) {
 			st.PoolName = filepath.Base(layout.AssetDir)
 		}
 	}
@@ -51,7 +52,7 @@ func newState(cfg *Config, layout projectLayout, uri, configHash, uuid string) (
 		st.SeedPath = seed
 	}
 	if cfg.HasInstaller() {
-		st.InstallerType = cfg.Source.Installer.Type
+		st.InstallerType = cfg.Install.Answer.Type
 		st.InstallPhase = installPhaseInstalling
 		spec, err := cfg.InstallerSpec()
 		if err != nil {

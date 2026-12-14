@@ -3,6 +3,8 @@ complete -c vmlite -f
 
 complete -c vmlite -n '__fish_use_subcommand' -a up -d 'Create or start the VM'
 complete -c vmlite -n '__fish_use_subcommand' -a init -d 'Write a starter config from an example template'
+complete -c vmlite -n '__fish_use_subcommand' -a adopt -d 'Attach state to an existing domain'
+complete -c vmlite -n '__fish_use_subcommand' -a render -d 'Print the compiled spec or virt-install command'
 complete -c vmlite -n '__fish_use_subcommand' -a provision -d 'Run pending provisioners or finish an installer'
 complete -c vmlite -n '__fish_use_subcommand' -a status -d 'Show VM, installer, IP, and provisioner state'
 complete -c vmlite -n '__fish_use_subcommand' -a start -d 'Start a stopped VM'
@@ -28,6 +30,9 @@ complete -c vmlite -n '__fish_seen_subcommand_from up provision status start sto
 complete -c vmlite -n '__fish_seen_subcommand_from init' -l template -r -d 'Example template'
 complete -c vmlite -n '__fish_seen_subcommand_from init' -l name -r -d 'Override the VM name'
 complete -c vmlite -n '__fish_seen_subcommand_from init' -l force -d 'Overwrite an existing config'
+complete -c vmlite -n '__fish_seen_subcommand_from adopt' -l force -d 'Replace existing state'
+complete -c vmlite -n '__fish_seen_subcommand_from render' -l format -r -d 'Output format (virt-install or json)'
+complete -c vmlite -n '__fish_seen_subcommand_from render' -l connect -r -d 'libvirt connection URI'
 complete -c vmlite -n '__fish_seen_subcommand_from init' -l stdout -d 'Print the config instead of writing it'
 complete -c vmlite -n '__fish_seen_subcommand_from init' -l list -d 'List available templates'
 complete -c vmlite -n '__fish_seen_subcommand_from up' -l recreate -d 'Destroy and recreate the VM'

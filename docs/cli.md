@@ -89,7 +89,7 @@ Behavior:
 - a stopped VM is started
 - config or connection drift requires `--recreate`
 - automated ISO installers start the installer and return
-- `cloud_image` and prebuilt `disk` sources may auto-provision
+- `cloud_image` and `prebuilt` installs may auto-provision
 
 Examples:
 
@@ -431,7 +431,7 @@ Checks:
 
 - JSON parsing and field validation
 - required host tools (`qemu-img`, ISO tools, `xorriso` when remastering)
-- local source, extra-disk, mount, and SSH-key paths
+- local image, media, storage, mount, and SSH-key paths
 - installer answer-file access
 - installer-specific spec generation
 
@@ -493,3 +493,31 @@ Release builds set the version with:
 ```bash
 go build -ldflags "-X main.version=v0.1.0" -o vmlite .
 ```
+
+### `vmlite adopt`
+
+Attach vmlite state and a compiled `spec.json` to an existing libvirt domain
+without recreating it.
+
+```text
+vmlite adopt [--state-dir DIR] [--force] [name|config.json]
+```
+
+Use this when a domain was created outside vmlite, or after migrating a
+configuration to the current schema. `--force` replaces existing state.
+
+### `vmlite render`
+
+Print the compiled specification or the exact virt-install invocation.
+
+```text
+vmlite render [--state-dir DIR] [--connect URI] [--format virt-install|json] [config.json]
+```
+
+```bash
+vmlite render vm.json
+vmlite render --format json vm.json
+```
+
+The compiled spec is also written to `.vmlite/<name>/spec.json` by `up` and
+`adopt`.

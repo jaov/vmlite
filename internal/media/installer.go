@@ -25,12 +25,12 @@ func PrepareInstallerISO(cfg *Config, spec guestinstall.Spec) (string, error) {
 	} else if !os.IsNotExist(err) {
 		return "", fmt.Errorf("check remastered installer ISO %q: %w", path, err)
 	}
-	source, err := filepath.Abs(cfg.Source.Path)
+	source, err := installerImagePath(cfg)
 	if err != nil {
-		return "", fmt.Errorf("resolve iso %q: %w", cfg.Source.Path, err)
+		return "", err
 	}
 	if _, err := os.Stat(source); err != nil {
-		return "", fmt.Errorf("iso %q is not accessible: %w", cfg.Source.Path, err)
+		return "", fmt.Errorf("iso %q is not accessible: %w", source, err)
 	}
 	if _, err := exec.LookPath("xorriso"); err != nil {
 		return "", fmt.Errorf("remastering installer media requires xorriso in PATH: %w", err)
@@ -77,7 +77,7 @@ func PrepareInstallerISO(cfg *Config, spec guestinstall.Spec) (string, error) {
 
 	cmd := exec.Command("xorriso", args...)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("remaster installer ISO %q: %w: %s", cfg.Source.Path, err, strings.TrimSpace(string(out)))
+		return "", fmt.Errorf("remaster installer ISO %q: %w: %s", source, err, strings.TrimSpace(string(out)))
 	}
 	if err := os.Chmod(tmpPath, 0o644); err != nil {
 		return "", fmt.Errorf("chmod remastered ISO: %w", err)
@@ -112,9 +112,9 @@ func PrepareInstallerKernel(cfg *Config, spec guestinstall.Spec) (string, string
 		return "", "", err
 	}
 	if iso == "" {
-		iso, err = filepath.Abs(cfg.Source.Path)
+		iso, err = installerImagePath(cfg)
 		if err != nil {
-			return "", "", fmt.Errorf("resolve iso %q: %w", cfg.Source.Path, err)
+			return "", "", err
 		}
 	}
 	if _, err := os.Stat(iso); err != nil {
@@ -208,6 +208,17 @@ func PrepareInstallerSeed(cfg *Config) (string, error) {
 	}
 	if err := seed.WriteISO(*spec.Seed, path); err != nil {
 		return "", err
+	}
+	return path, nil
+}
+
+func installerImagePath(cfg *Config) (string, error) {
+	if cfg.Install.Image == nil || strings.TrimSpace(cfg.Install.Image.Path) == "" {
+		return "", fmt.Errorf("install.image.path is required")
+	}
+	path, err := filepath.Abs(cfg.Install.Image.Path)
+	if err != nil {
+		return "", fmt.Errorf("resolve install.image.path %q: %w", cfg.Install.Image.Path, err)
 	}
 	return path, nil
 }

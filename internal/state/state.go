@@ -9,6 +9,10 @@ import (
 	"strings"
 )
 
+// Version is the current state schema version. Version 1 state loads and is
+// upgraded in memory; new state is written as Version.
+const Version = 2
+
 // State records the managed VM and the files vmlite created for it.
 type State struct {
 	Version             int               `json:"version"`
@@ -32,6 +36,7 @@ type State struct {
 	NetworkMAC          string            `json:"network_mac,omitempty"`
 	NetworkIP           string            `json:"network_ip,omitempty"`
 	InstallerType       string            `json:"installer_type,omitempty"`
+	SpecPath            string            `json:"spec_path,omitempty"`
 	InstallerCompletion string            `json:"installer_completion,omitempty"`
 	InstallPhase        string            `json:"install_phase,omitempty"`
 	Provisioned         []ProvisionRecord `json:"provisioned,omitempty"`
@@ -97,7 +102,7 @@ func Load(path string) (*State, error) {
 	if err := json.Unmarshal(data, &st); err != nil {
 		return nil, fmt.Errorf("parse state %q: %w", path, err)
 	}
-	if st.Version != 1 {
+	if st.Version < 1 || st.Version > Version {
 		return nil, fmt.Errorf("state %q has unsupported version %d", path, st.Version)
 	}
 	return &st, nil

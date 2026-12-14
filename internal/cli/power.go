@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"vmlite/internal/libvirt"
 )
 
 func powerStateFlagSet(name string) (*flag.FlagSet, *string, *bool) {
@@ -148,6 +150,9 @@ func runRestart(args []string) error {
 		if *dryRun {
 			fmt.Printf("Would start VM %q\n", st.Name)
 			return nil
+		}
+		if err := libvirt.RemoveStaleTransientOverlays(st.LibvirtURI, st.Name); err != nil {
+			return err
 		}
 		if out, err := runVirsh(st.LibvirtURI, "start", st.Name); err != nil {
 			return fmt.Errorf("start VM %q: %w: %s", st.Name, err, out)

@@ -13,6 +13,7 @@
 | `prebuilt-disk.json` | imported installed disk |
 | `provisioner-uploads.json` | provisioner uploads and env |
 | `winpe.json` | WinPE CI marker disk |
+| `macos-sonoma.json` | macOS Sonoma/OpenCore manual install |
 
 Create a starter config from a template:
 

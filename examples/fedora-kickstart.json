@@ -3,16 +3,40 @@
   "memory": 2048,
   "cpus": 2,
   "os_variant": "fedora42",
-  "firmware": "bios",
-  "source": {
-    "type": "iso",
-    "path": "/isos/Fedora-Server-dvd-x86_64-42-1.1.iso",
-    "installer": { "type": "fedora_kickstart" }
+  "platform": {
+    "type": "linux"
   },
-  "disk": { "size": 8 },
-  "network": { "mode": "default" },
-  "graphics": { "type": "vnc", "listen": "127.0.0.1" },
+  "boot": {
+    "firmware": "bios"
+  },
+  "install": {
+    "type": "iso",
+    "image": {
+      "path": "/isos/Fedora-Server-dvd-x86_64-42-1.1.iso"
+    },
+    "answer": {
+      "type": "fedora_kickstart"
+    }
+  },
+  "storage": {
+    "disks": [
+      {
+        "role": "system",
+        "size": 8
+      }
+    ]
+  },
+  "network": {
+    "mode": "default"
+  },
+  "graphics": {
+    "type": "vnc",
+    "listen": "127.0.0.1"
+  },
   "provisioners": [
-    { "type": "shell", "inline": "dnf install -y nginx" }
+    {
+      "type": "shell",
+      "inline": "dnf install -y nginx"
+    }
   ]
 }

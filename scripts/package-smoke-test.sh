@@ -117,13 +117,18 @@ cat >"$config" <<EOF
   "name": "$name",
   "memory": 2048,
   "cpus": 2,
-  "firmware": "bios",
+  "platform": { "type": "linux" },
+  "boot": { "firmware": "bios" },
   "os_variant": "$variant",
-  "source": {
+  "install": {
     "type": "cloud_image",
-    "path": "$image"
+    "image": { "path": "$image" }
   },
-  "disk": { "size": 8, "path": "$work/disk.qcow2", "format": "qcow2" },
+  "storage": {
+    "disks": [
+      { "role": "system", "size": 8, "path": "$work/disk.qcow2", "format": "qcow2" }
+    ]
+  },
   "network": { "mode": "default" },
   "graphics": { "type": "none" },
   "ssh": { "user": "vmlite" },

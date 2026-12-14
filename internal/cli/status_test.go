@@ -47,8 +47,9 @@ func TestStatusJSONNoState(t *testing.T) {
 		"name": "status-json",
 		"memory": 512,
 		"cpus": 1,
-		"source": {"type": "none"},
-		"disk": {"size": 5}
+		"platform": {"type": "generic"},
+		"install": {"type": "none"},
+		"storage": {"disks": [{"role": "system", "size": 5}]}
 	}`)
 
 	old := os.Stdout

@@ -2,15 +2,39 @@
   "name": "winpe",
   "memory": 1024,
   "cpus": 2,
-  "firmware": "bios",
-  "source": {
-    "type": "iso",
-    "path": "/artifacts/winpe-vmlite.iso"
+  "platform": {
+    "type": "windows"
   },
-  "disk": { "size": 1 },
-  "network": { "mode": "default" },
-  "graphics": { "type": "vnc", "listen": "127.0.0.1" },
-  "extra_disks": [
-    { "path": "/tmp/winpe-marker.img", "device": "disk", "format": "raw" }
-  ]
+  "boot": {
+    "firmware": "bios"
+  },
+  "install": {
+    "type": "manual",
+    "media": [
+      {
+        "path": "/artifacts/winpe-vmlite.iso",
+        "device": "cdrom"
+      }
+    ]
+  },
+  "storage": {
+    "disks": [
+      {
+        "role": "system",
+        "size": 1
+      },
+      {
+        "role": "data",
+        "path": "/tmp/winpe-marker.img",
+        "format": "raw"
+      }
+    ]
+  },
+  "network": {
+    "mode": "default"
+  },
+  "graphics": {
+    "type": "vnc",
+    "listen": "127.0.0.1"
+  }
 }

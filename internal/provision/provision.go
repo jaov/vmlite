@@ -23,7 +23,6 @@ import (
 )
 
 type Config = config.Config
-type Source = config.Source
 type State = state.State
 type projectLayout = state.ProjectLayout
 type Provisioner = config.Provisioner
@@ -34,10 +33,7 @@ const (
 	installPhaseInstalled  = state.PhaseInstalled
 	systemURI              = host.SystemURI
 	sessionURI             = host.SessionURI
-	sourceCloudImage       = config.SourceCloudImage
-	sourceISO              = config.SourceISO
-	sourceDisk             = config.SourceDisk
-	sourceNone             = config.SourceNone
+	installCloudImage      = config.InstallCloudImage
 	networkModeUser        = config.NetworkModeUser
 )
 
@@ -77,7 +73,7 @@ func EnsureSSHKey(cfg *Config, layout projectLayout) error {
 	}
 
 	if !cfg.CanGenerateSSHKey() {
-		return fmt.Errorf("ssh.key is required for source.type %q", cfg.Source.Type)
+		return fmt.Errorf("ssh.key is required for install.type %q", cfg.Install.Type)
 	}
 
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {

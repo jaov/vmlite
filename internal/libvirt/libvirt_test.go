@@ -70,3 +70,46 @@ func TestMemoryMiB(t *testing.T) {
 		t.Fatal("expected unsupported unit error")
 	}
 }
+
+func TestTransientBasePaths(t *testing.T) {
+	xml := `<domain><devices>
+	  <disk type='file' device='disk'><source file='/vms/OpenCore.qcow2'/><target dev='sdb'/><transient/></disk>
+	  <disk type='file' device='disk'><source file='/vms/keep.qcow2'/><target dev='sda'/></disk>
+	</devices></domain>`
+	got := transientBasePaths(xml)
+	if len(got) != 1 || got[0] != "/vms/OpenCore.qcow2" {
+		t.Fatalf("transientBasePaths = %q", got)
+	}
+}
+
+func TestRemoveStaleTransientOverlays(t *testing.T) {
+	dir := t.TempDir()
+	base := filepath.Join(dir, "OpenCore.qcow2")
+	overlay := base + ".TRANSIENT-vm"
+	if err := os.WriteFile(base, []byte("base"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(overlay, []byte("overlay"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	binDir := t.TempDir()
+	script := `#!/bin/sh
+cat <<XML
+<domain><devices><disk type='file'><source file='` + base + `'/><transient/></disk></devices></domain>
+XML
+`
+	if err := os.WriteFile(filepath.Join(binDir, "virsh"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
+	if err := RemoveStaleTransientOverlays("qemu:///system", "vm"); err != nil {
+		t.Fatalf("RemoveStaleTransientOverlays: %v", err)
+	}
+	if _, err := os.Stat(overlay); !os.IsNotExist(err) {
+		t.Fatalf("overlay still exists: %v", err)
+	}
+	if _, err := os.Stat(base); err != nil {
+		t.Fatalf("base image was removed: %v", err)
+	}
+}

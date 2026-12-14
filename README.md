@@ -10,6 +10,7 @@ vmlite is Vagrant-like without the Ruby dependency:
 - `up`, `provision`, `status`, `destroy`, `validate`
 - shell and PowerShell provisioners
 - automated Ubuntu, Fedora, Debian, Arch, and Windows installation paths
+- OpenCore-based macOS guests with manual installation and post-install provisioning
 
 ## Install on a Linux host
 
@@ -61,7 +62,7 @@ files. Use `vmlite doctor` to check host readiness.
 ```bash
 vmlite                        # show help
 vmlite init                   # write a starter vm.json from the cloud-image example
-vmlite up                     # edit source.path first
+vmlite up                     # edit install.image first
 vmlite up path/to/vm.json
 vmlite status path/to/vm.json
 vmlite status --json vm.json
@@ -94,13 +95,16 @@ A cloud-image configuration:
   "memory": 2048,
   "cpus": 2,
   "os_variant": "ubuntu24.04",
-  "firmware": "bios",
-  "source": {
+  "platform": { "type": "linux" },
+  "boot": { "firmware": "bios" },
+  "install": {
     "type": "cloud_image",
-    "url": "https://cloud-images.ubuntu.com/minimal/releases/noble/release-20261017/ubuntu-24.04-minimal-cloudimg-amd64.img",
-    "sha256": "b3296484e362ba2e713489a5de6225c719d9500962bde25d15f2f21e512c7658"
+    "image": {
+      "url": "https://cloud-images.ubuntu.com/minimal/releases/noble/release-20261017/ubuntu-24.04-minimal-cloudimg-amd64.img",
+      "sha256": "b3296484e362ba2e713489a5de6225c719d9500962bde25d15f2f21e512c7658"
+    }
   },
-  "disk": { "size": 10, "format": "qcow2" },
+  "storage": { "disks": [ { "role": "system", "size": 10, "format": "qcow2" } ] },
   "network": { "mode": "auto" },
   "graphics": { "type": "none" }
 }
@@ -157,6 +161,8 @@ vmlite scp ./app.conf /etc/app.conf vm.json
 vmlite scp --recursive ./assets /opt/assets vm.json
 vmlite console vm.json              # graphical details, or serial if no display
 vmlite console --type serial vm.json
+vmlite render --format json vm.json  # compiled VM spec
+vmlite adopt vm.json                 # attach state to an existing domain
 ```
 
 SSH and scp require `qemu:///system` with a guest-visible network and a
@@ -221,7 +227,7 @@ Automated ISO installers:
 | `arch_script` | Arch Linux ISO |
 | `windows_autounattend` | Windows Server/client ISO |
 
-Manual ISO and prebuilt disk sources are provisionable with a user-provided
+Manual ISO and prebuilt disks are provisionable with a user-provided
 `ssh.key`. This covers FreeBSD, OpenBSD, NetBSD, and other guests today.
 
 See:

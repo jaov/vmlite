@@ -4,7 +4,7 @@
   "title": "vmlite configuration",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "memory", "cpus", "source", "disk"],
+  "required": ["name", "memory", "cpus", "platform", "install"],
   "properties": {
     "name": { "type": "string", "minLength": 1 },
     "state_dir": { "type": "string", "minLength": 1, "description": "State directory; relative paths are resolved from the config file" },
@@ -12,55 +12,96 @@
     "memory": { "type": "integer", "minimum": 1, "description": "Memory in MiB" },
     "cpus": { "type": "integer", "minimum": 1 },
     "os_variant": { "type": "string" },
-    "firmware": { "type": "string", "enum": ["bios", "uefi"] },
-    "secure_boot": { "type": "boolean" },
-    "tpm": { "$ref": "#/$defs/tpm" },
-    "source": { "$ref": "#/$defs/source" },
-    "disk": { "$ref": "#/$defs/disk" },
-    "mounts": { "type": "array", "items": { "$ref": "#/$defs/mount" } },
+    "platform": { "$ref": "#/$defs/platform" },
+    "boot": { "$ref": "#/$defs/boot" },
+    "install": { "$ref": "#/$defs/install" },
+    "storage": { "$ref": "#/$defs/storage" },
     "network": { "$ref": "#/$defs/network" },
     "graphics": { "$ref": "#/$defs/graphics" },
+    "devices": { "$ref": "#/$defs/devices" },
+    "tpm": { "$ref": "#/$defs/tpm" },
+    "mounts": { "type": "array", "items": { "$ref": "#/$defs/mount" } },
+    "qemu": { "$ref": "#/$defs/qemu" },
     "autoconsole": { "type": "boolean" },
-    "extra_disks": { "type": "array", "items": { "$ref": "#/$defs/extra_disk" } },
     "ssh": { "$ref": "#/$defs/ssh" },
     "provisioners": { "type": "array", "items": { "$ref": "#/$defs/provisioner" } }
   },
   "$defs": {
-    "tpm": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "version": { "type": "string", "enum": ["1.2", "2.0"] },
-        "backend": { "type": "string", "enum": ["emulator"] }
-      }
-    },
-    "source": {
+    "platform": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": {
-          "type": "string",
-          "enum": ["none", "cloud_image", "install_tree", "iso", "disk", "pxe"]
-        },
-        "path": { "type": "string" },
+        "type": { "type": "string", "enum": ["linux", "windows", "macos", "freebsd", "generic"] },
+        "assets": { "type": "string", "minLength": 1, "description": "Directory containing OpenCore/OpenCore.qcow2, OVMF_CODE_4M.fd, and OVMF_VARS-1920x1080.fd" },
+        "osk": { "type": "string", "minLength": 1 }
+      }
+    },
+    "boot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "firmware": { "type": "string", "enum": ["bios", "uefi"] },
+        "secure_boot": { "type": "boolean" },
+        "loader": { "type": "string", "minLength": 1 },
+        "nvram": { "type": "string", "minLength": 1 },
+        "order": { "type": "array", "items": { "type": "string", "enum": ["hd", "cdrom", "network"] } },
+        "kernel": { "type": "string", "minLength": 1 },
+        "initrd": { "type": "string", "minLength": 1 },
+        "kernel_args": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "install": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["none", "cloud_image", "prebuilt", "pxe", "tree", "iso", "manual"] },
+        "image": { "$ref": "#/$defs/image" },
+        "media": { "type": "array", "items": { "$ref": "#/$defs/media" } },
+        "answer": { "$ref": "#/$defs/answer" },
+        "url": { "type": "string", "format": "uri" },
+        "extra_args": { "type": "string" },
+        "cloud_init": { "type": "string" },
+        "completion": { "type": "string", "enum": ["manual", "shutdown", "ssh"] }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
         "url": { "type": "string", "format": "uri" },
         "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-        "cache": { "type": "string" },
-        "cloud_init": { "type": "string" },
-        "extra_args": { "type": "string" },
-        "installer": { "$ref": "#/$defs/installer" }
+        "cache": { "type": "string", "minLength": 1 },
+        "format": { "type": "string", "enum": ["auto", "qcow2", "raw"] }
       }
     },
-    "installer": {
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "cache": { "type": "string", "minLength": 1 },
+        "format": { "type": "string", "enum": ["auto", "qcow2", "raw"] },
+        "device": { "type": "string", "enum": ["disk", "cdrom"] },
+        "bus": { "type": "string", "enum": ["auto", "virtio", "sata", "scsi"] },
+        "role": { "type": "string" },
+        "readonly": { "type": "boolean" },
+        "transient": { "type": "boolean" },
+        "kernel": { "type": "string", "minLength": 1 },
+        "initrd": { "type": "string", "minLength": 1 },
+        "kernel_args": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "answer": {
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": {
-          "type": "string",
-          "enum": ["ubuntu_autoinstall", "fedora_kickstart", "debian_preseed", "windows_autounattend", "arch_script"]
-        },
+        "type": { "type": "string", "enum": ["ubuntu_autoinstall", "fedora_kickstart", "debian_preseed", "windows_autounattend", "arch_script"] },
         "config": { "type": "string" },
         "inline": { "type": "string" },
         "windows": { "$ref": "#/$defs/windows_installer" }
@@ -77,14 +118,33 @@
         "admin_password": { "type": "string" }
       }
     },
-    "disk": {
+    "storage": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "size": { "type": "integer", "minimum": 0, "description": "Size in GiB" },
+        "disks": { "type": "array", "items": { "$ref": "#/$defs/storage_disk" } }
+      }
+    },
+    "storage_disk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "properties": {
+        "role": { "type": "string", "enum": ["system", "data", "cdrom"] },
         "path": { "type": "string" },
+        "size": { "type": "integer", "minimum": 1, "description": "Size in GiB" },
         "format": { "type": "string", "enum": ["auto", "qcow2", "raw"] },
-        "bus": { "type": "string", "enum": ["auto", "virtio", "sata", "scsi"] }
+        "bus": { "type": "string", "enum": ["auto", "virtio", "sata", "scsi"] },
+        "readonly": { "type": "boolean" },
+        "transient": { "type": "boolean" }
+      }
+    },
+    "tpm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "string", "enum": ["1.2", "2.0"] },
+        "backend": { "type": "string", "enum": ["emulator"] }
       }
     },
     "mount": {
@@ -105,7 +165,18 @@
         "bridge": { "type": "string" },
         "model": { "type": "string" },
         "ip": { "type": "string", "format": "ipv4" },
-        "mac": { "type": "string", "pattern": "^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$" }
+        "mac": { "type": "string", "pattern": "^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$" },
+        "pci": { "$ref": "#/$defs/pci" }
+      }
+    },
+    "pci": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bus", "slot"],
+      "properties": {
+        "bus": { "type": "integer", "minimum": 0 },
+        "slot": { "type": "integer", "minimum": 0 },
+        "function": { "type": "integer", "minimum": 0, "maximum": 7 }
       }
     },
     "graphics": {
@@ -116,15 +187,38 @@
         "listen": { "type": "string" }
       }
     },
-    "extra_disk": {
+    "devices": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path"],
       "properties": {
-        "path": { "type": "string" },
-        "device": { "type": "string", "enum": ["disk", "cdrom"] },
-        "format": { "type": "string", "enum": ["auto", "qcow2", "raw"] },
-        "readonly": { "type": "boolean" }
+        "video": { "$ref": "#/$defs/video" },
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" } }
+      }
+    },
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": { "type": "string", "enum": ["vga", "cirrus", "vmvga", "virtio", "qxl", "bochs", "ramfb"] },
+        "vgamem": { "type": "integer", "minimum": 0, "description": "MiB; QXL only" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["keyboard", "mouse", "tablet"] },
+        "bus": { "type": "string", "enum": ["usb", "ps2"] }
+      }
+    },
+    "qemu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "machine": { "type": "string", "minLength": 1 },
+        "cpu": { "type": "string", "minLength": 1 },
+        "args": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       }
     },
     "ssh": {

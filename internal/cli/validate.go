@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func runValidate(args []string) error {
@@ -35,23 +36,23 @@ func runValidate(args []string) error {
 }
 
 func validateLocalPaths(cfg *Config) error {
-	switch cfg.Source.Type {
-	case sourceCloudImage:
-		if cfg.Source.Path != "" {
-			if err := requirePath("source.path", cfg.Source.Path); err != nil {
-				return err
-			}
+	if cfg.Install.Image != nil && strings.TrimSpace(cfg.Install.Image.Path) != "" {
+		if err := requirePath("install.image.path", cfg.Install.Image.Path); err != nil {
+			return err
 		}
-	case sourceISO, sourceDisk:
-		if cfg.Source.Path != "" {
-			if err := requirePath("source.path", cfg.Source.Path); err != nil {
+	}
+	for i, disk := range cfg.Storage.Disks {
+		if strings.TrimSpace(disk.Path) != "" {
+			if err := requirePath(fmt.Sprintf("storage.disks[%d].path", i), disk.Path); err != nil {
 				return err
 			}
 		}
 	}
-	for i, d := range cfg.ExtraDisks {
-		if err := requirePath(fmt.Sprintf("extra_disks[%d].path", i), d.Path); err != nil {
-			return err
+	for i, media := range cfg.Install.Media {
+		if strings.TrimSpace(media.Path) != "" {
+			if err := requirePath(fmt.Sprintf("install.media[%d].path", i), media.Path); err != nil {
+				return err
+			}
 		}
 	}
 	for i, m := range cfg.Mounts {
@@ -64,7 +65,7 @@ func validateLocalPaths(cfg *Config) error {
 			return err
 		}
 	}
-	if cfg.Source.Installer != nil {
+	if cfg.Install.Answer != nil {
 		if _, err := cfg.InstallerAnswerFile(); err != nil {
 			return err
 		}

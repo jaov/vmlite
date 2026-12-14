@@ -20,8 +20,9 @@ func targetConfig(t *testing.T, dir, name, stateDir string) string {
   "name": %q,
   "memory": 256,
   "cpus": 1,
-  "source": {"type": "none"},
-  "disk": {"size": 1}%s
+  "platform": {"type": "generic"},
+  "install": {"type": "none"},
+  "storage": {"disks": [{"role": "system", "size": 1}]}%s
 }`, name, stateField)
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)

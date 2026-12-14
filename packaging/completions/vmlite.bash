@@ -11,7 +11,7 @@ _vmlite() {
         cword=$COMP_CWORD
     fi
 
-    local commands="up init provision status start stop restart ssh scp console list destroy validate schema install doctor version help"
+    local commands="up init adopt render provision status start stop restart ssh scp console list destroy validate schema install doctor version help"
     local global_opts="--help -h --version"
 
     if [[ $cword -eq 1 ]]; then
@@ -27,6 +27,12 @@ _vmlite() {
             ;;
         init)
             opts="--template --name --force --stdout --list --help"
+            ;;
+        adopt)
+            opts="--state-dir --force --help"
+            ;;
+        render)
+            opts="--state-dir --connect --format --help"
             ;;
         ssh)
             opts="--state-dir --user --command --timeout --dry-run --print-config --help"

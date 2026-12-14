@@ -80,13 +80,10 @@ func TestUbuntuAutoinstall(t *testing.T) {
 		Name:     name,
 		Memory:   2048,
 		CPUs:     2,
-		Firmware: firmwareBIOS,
-		Source: Source{
-			Type:      sourceISO,
-			Path:      iso,
-			Installer: &Installer{Type: "ubuntu_autoinstall"},
-		},
-		Disk:     Disk{Size: 5, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2},
+		Platform: Platform{Type: platformGeneric},
+		Boot:     Boot{Firmware: firmwareBIOS},
+		Install:  Install{Type: installISO, Image: &Image{Path: iso}, Answer: &Answer{Type: "ubuntu_autoinstall"}},
+		Storage:  Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 5, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2}}},
 		Network:  Network{Mode: networkModeDefault},
 		Graphics: Graphics{Type: graphicsNone},
 		Provisioners: []Provisioner{

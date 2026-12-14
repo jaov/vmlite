@@ -18,7 +18,7 @@ func TestSchemaOutput(t *testing.T) {
 	if schema["$schema"] == nil || schema["properties"] == nil {
 		t.Fatalf("schema missing expected keys: %v", schema)
 	}
-	for _, want := range []string{"windows_autounattend", "arch_script", "provisioners"} {
+	for _, want := range []string{"windows_autounattend", "arch_script", "provisioners", "platform", "install", "storage", "macos"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("schema missing %q", want)
 		}

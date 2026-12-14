@@ -49,6 +49,16 @@ func TestStateSaveLoad(t *testing.T) {
 	}
 }
 
+func TestLoadRejectsFutureVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.json")
+	if err := Save(path, &State{Version: Version + 1, Name: "future"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("Load accepted a future state version")
+	}
+}
+
 func TestLoadMissing(t *testing.T) {
 	got, err := Load(filepath.Join(t.TempDir(), "missing.json"))
 	if err != nil || got != nil {

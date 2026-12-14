@@ -13,8 +13,12 @@ func resolveImage(cfg *Config, offline, dryRun bool) (string, error) {
 	return media.ResolveImage(cfg, offline, dryRun)
 }
 
-func extraDiskFormat(d ExtraDisk) (string, error) {
-	return media.ExtraDiskFormat(d)
+func storageDiskFormat(d StorageDisk) (string, error) {
+	return media.StorageDiskFormat(d)
+}
+
+func mediaFormat(m Media) (string, error) {
+	return media.MediaFormat(m)
 }
 
 func prepareOverlay(cfg *Config) (string, error) {

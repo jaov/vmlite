@@ -112,7 +112,7 @@ func TestInitCloudImageConfigLoads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("generated config is invalid: %v", err)
 	}
-	if cfg.Source.URL == "" || cfg.Source.SHA256 == "" {
-		t.Fatalf("cloud-image source = %+v", cfg.Source)
+	if cfg.Install.Image == nil || cfg.Install.Image.URL == "" || cfg.Install.Image.SHA256 == "" {
+		t.Fatalf("cloud-image install = %+v", cfg.Install)
 	}
 }

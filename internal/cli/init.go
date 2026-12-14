@@ -83,7 +83,7 @@ func runInit(args []string) error {
 	}
 
 	fmt.Printf("Created %s from template %s.\n", path, *template)
-	fmt.Println("Review source.path/source.url and other settings, then run:")
+	fmt.Println("Review install.media and other settings, then run:")
 	fmt.Printf("  vmlite validate %s\n", path)
 	fmt.Printf("  vmlite up %s\n", path)
 	return nil

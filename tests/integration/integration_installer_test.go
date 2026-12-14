@@ -110,9 +110,10 @@ func testInstallerBoot(t *testing.T, distro, env string) {
 		Name:     name,
 		Memory:   1024,
 		CPUs:     1,
-		Firmware: firmwareBIOS,
-		Source:   Source{Type: sourceISO, Path: iso},
-		Disk:     Disk{Size: 5},
+		Platform: Platform{Type: platformGeneric},
+		Boot:     Boot{Firmware: firmwareBIOS},
+		Install:  Install{Type: installManual, Media: []Media{{Path: iso, Device: "cdrom"}}},
+		Storage:  Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 5}}},
 		Network:  Network{Mode: networkModeAuto},
 		Graphics: Graphics{Type: graphicsVNC, Listen: "127.0.0.1"},
 	}

@@ -123,15 +123,12 @@ ssh_pwauth: false
 		Memory:    4096,
 		CPUs:      4,
 		OSVariant: "ubuntu24.04",
-		Firmware:  firmwareBIOS,
-		Source: Source{
-			Type:      sourceCloudImage,
-			Path:      stagedImage,
-			CloudInit: userData,
-		},
-		Disk:     Disk{Size: 20, Path: overlay, Format: diskFormatQCOW2},
-		Network:  Network{Mode: networkModeAuto},
-		Graphics: Graphics{Type: graphicsNone},
+		Platform:  Platform{Type: platformGeneric},
+		Boot:      Boot{Firmware: firmwareBIOS},
+		Install:   Install{Type: installCloudImage, Image: &Image{Path: stagedImage}, CloudInit: userData},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 20, Path: overlay, Format: diskFormatQCOW2}}},
+		Network:   Network{Mode: networkModeAuto},
+		Graphics:  Graphics{Type: graphicsNone},
 	}
 	configPath := writeConfig(t, cfg)
 
@@ -189,9 +186,10 @@ echo SELFHOST_READY
 		Memory:    256,
 		CPUs:      1,
 		OSVariant: "debian12",
-		Firmware:  firmwareBIOS,
-		Source:    Source{Type: sourceNone},
-		Disk:      Disk{Size: 1, Path: nestedDisk, Format: diskFormatQCOW2},
+		Platform:  Platform{Type: platformGeneric},
+		Boot:      Boot{Firmware: firmwareBIOS},
+		Install:   Install{Type: installNone},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 1, Path: nestedDisk, Format: diskFormatQCOW2}}},
 		Network:   Network{Mode: networkModeUser},
 		Graphics:  Graphics{Type: graphicsNone},
 	}

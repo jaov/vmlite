@@ -137,8 +137,8 @@ func noInstallConfig(name string, mounts []Mount) Config {
 		Memory:    256,
 		CPUs:      1,
 		OSVariant: "debian12",
-		Source:    Source{Type: sourceNone},
-		Disk:      Disk{Size: 1},
+		Install:   Install{Type: installNone},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 1}}},
 		Network:   Network{Mode: networkModeAuto},
 		Graphics:  Graphics{Type: graphicsNone},
 		Mounts:    mounts,
@@ -466,15 +466,10 @@ func TestImageChecksumMismatch(t *testing.T) {
 		Memory:    256,
 		CPUs:      1,
 		OSVariant: "debian12",
-		Source: Source{
-			Type:   sourceCloudImage,
-			URL:    server.URL + "/image.qcow2",
-			SHA256: strings.Repeat("0", 64),
-			Cache:  t.TempDir(),
-		},
-		Disk:     Disk{Size: 1},
-		Network:  Network{Mode: networkModeAuto},
-		Graphics: Graphics{Type: graphicsNone},
+		Install:   Install{Type: installCloudImage, Image: &Image{URL: server.URL + "/image.qcow2", SHA256: strings.Repeat("0", 64), Cache: t.TempDir()}},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 1}}},
+		Network:   Network{Mode: networkModeAuto},
+		Graphics:  Graphics{Type: graphicsNone},
 	}
 	path := writeConfig(t, cfg)
 
@@ -498,15 +493,10 @@ func TestOfflineMissingImage(t *testing.T) {
 		Memory:    256,
 		CPUs:      1,
 		OSVariant: "debian12",
-		Source: Source{
-			Type:   sourceCloudImage,
-			URL:    "https://example.invalid/image.qcow2",
-			SHA256: strings.Repeat("a", 64),
-			Cache:  t.TempDir(),
-		},
-		Disk:     Disk{Size: 1},
-		Network:  Network{Mode: networkModeAuto},
-		Graphics: Graphics{Type: graphicsNone},
+		Install:   Install{Type: installCloudImage, Image: &Image{URL: "https://example.invalid/image.qcow2", SHA256: strings.Repeat("a", 64), Cache: t.TempDir()}},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 1}}},
+		Network:   Network{Mode: networkModeAuto},
+		Graphics:  Graphics{Type: graphicsNone},
 	}
 	path := writeConfig(t, cfg)
 
@@ -548,15 +538,10 @@ func TestUpURLImage(t *testing.T) {
 		Memory:    256,
 		CPUs:      1,
 		OSVariant: "debian12",
-		Source: Source{
-			Type:   sourceCloudImage,
-			URL:    server.URL + "/base.qcow2",
-			SHA256: shaHex(data),
-			Cache:  cache,
-		},
-		Disk:     Disk{Size: 2},
-		Network:  Network{Mode: networkModeUser},
-		Graphics: Graphics{Type: graphicsNone},
+		Install:   Install{Type: installCloudImage, Image: &Image{URL: server.URL + "/base.qcow2", SHA256: shaHex(data), Cache: cache}},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 2}}},
+		Network:   Network{Mode: networkModeUser},
+		Graphics:  Graphics{Type: graphicsNone},
 	}
 	path := writeConfig(t, cfg)
 
@@ -707,16 +692,12 @@ func TestInstallURLArgsCapture(t *testing.T) {
 
 	binDir, logPath := fakeVirtInstall(t)
 	cfg := Config{
-		Name:      uniqueName(),
-		Memory:    256,
-		CPUs:      1,
-		OSVariant: "debian12",
-		Source: Source{
-			Type:      sourceInstallTree,
-			URL:       "https://example.invalid/debian/",
-			ExtraArgs: "console=ttyS0,115200n8",
-		},
-		Disk:        Disk{Size: 1},
+		Name:        uniqueName(),
+		Memory:      256,
+		CPUs:        1,
+		OSVariant:   "debian12",
+		Install:     Install{Type: installTree, URL: "https://example.invalid/debian/", ExtraArgs: "console=ttyS0,115200n8"},
+		Storage:     Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 1}}},
 		Network:     Network{Mode: networkModeAuto},
 		Graphics:    Graphics{Type: graphicsNone},
 		Autoconsole: true,

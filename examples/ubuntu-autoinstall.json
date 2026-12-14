@@ -3,16 +3,40 @@
   "memory": 2048,
   "cpus": 2,
   "os_variant": "ubuntu24.04",
-  "firmware": "bios",
-  "source": {
-    "type": "iso",
-    "path": "/isos/ubuntu-24.04-live-server-amd64.iso",
-    "installer": { "type": "ubuntu_autoinstall" }
+  "platform": {
+    "type": "linux"
   },
-  "disk": { "size": 8 },
-  "network": { "mode": "default" },
-  "graphics": { "type": "vnc", "listen": "127.0.0.1" },
+  "boot": {
+    "firmware": "bios"
+  },
+  "install": {
+    "type": "iso",
+    "image": {
+      "path": "/isos/ubuntu-24.04-live-server-amd64.iso"
+    },
+    "answer": {
+      "type": "ubuntu_autoinstall"
+    }
+  },
+  "storage": {
+    "disks": [
+      {
+        "role": "system",
+        "size": 8
+      }
+    ]
+  },
+  "network": {
+    "mode": "default"
+  },
+  "graphics": {
+    "type": "vnc",
+    "listen": "127.0.0.1"
+  },
   "provisioners": [
-    { "type": "shell", "inline": "apt-get update && apt-get install -y nginx" }
+    {
+      "type": "shell",
+      "inline": "apt-get update && apt-get install -y nginx"
+    }
   ]
 }

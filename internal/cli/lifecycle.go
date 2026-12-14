@@ -13,6 +13,8 @@ import (
 	"time"
 
 	guestinstall "vmlite/internal/installer"
+	"vmlite/internal/libvirt"
+	"vmlite/internal/media"
 )
 
 var errNotRunning = errors.New("VM is not running")
@@ -91,14 +93,27 @@ func runUp(args []string) error {
 
 	resolvedImage, err := resolveImage(cfg, *offline, *dryRun)
 	if errors.Is(err, errImageWouldDownload) {
-		fmt.Printf("Would download media %s into the cache\n", cfg.Source.URL)
+		if cfg.Install.Image != nil {
+			fmt.Printf("Would download media %s into the cache\n", cfg.Install.Image.URL)
+		}
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if resolvedImage != "" {
-		cfg.Source.Path = resolvedImage
+	if resolvedImage != "" && cfg.Install.Image != nil {
+		cfg.Install.Image.Path = resolvedImage
+	}
+	for i := range cfg.Install.Media {
+		resolved, err := media.ResolveMedia(&cfg.Install.Media[i], i, *offline, *dryRun)
+		if errors.Is(err, errImageWouldDownload) {
+			fmt.Printf("Would download media %s into the cache\n", cfg.Install.Media[i].URL)
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		_ = resolved
 	}
 
 	uri, err := resolveConnection(*connect)
@@ -173,6 +188,10 @@ func runUp(args []string) error {
 		if err != nil {
 			return err
 		}
+		st.SpecPath, err = writeSpec(cfg, layout, uri)
+		if err != nil {
+			return fmt.Errorf("VM %q was created but its spec could not be written: %w", cfg.Name, err)
+		}
 		if err := saveState(layout.StateFile, st); err != nil {
 			return fmt.Errorf("VM %q was created but state could not be written: %w", cfg.Name, err)
 		}
@@ -181,8 +200,8 @@ func runUp(args []string) error {
 			return err
 		}
 		if cfg.HasInstaller() {
-			fmt.Printf("Installer %q started; after it reboots, run: vmlite provision %s\n", cfg.Source.Installer.Type, configPath)
-			if cfg.Source.Installer.Type == guestinstall.WindowsAutoUnattend {
+			fmt.Printf("Installer %q started; after it reboots, run: vmlite provision %s\n", cfg.Install.Answer.Type, configPath)
+			if cfg.Install.Answer.Type == guestinstall.WindowsAutoUnattend {
 				passwordPath := filepath.Join(layout.AssetDir, "windows-admin-password")
 				if _, err := os.Stat(passwordPath); err == nil {
 					fmt.Printf("Windows administrator password: %s\n", passwordPath)
@@ -190,13 +209,16 @@ func runUp(args []string) error {
 			}
 			return nil
 		}
+		if cfg.Platform.Type == platformMacOS {
+			fmt.Printf("macOS guest %q is booting; install from the console, enable Remote Login, then run: vmlite provision %s\n", cfg.Name, configPath)
+		}
 		if len(cfg.Provisioners) > 0 {
-			switch cfg.Source.Type {
-			case sourceCloudImage, sourceDisk:
+			switch cfg.Install.Type {
+			case installCloudImage, installPrebuilt:
 				if err := provisionVM(cfg, st, layout, false, false, 0); err != nil {
 					return fmt.Errorf("VM %q was created but provisioning failed: %w; run vmlite provision after fixing it", cfg.Name, err)
 				}
-			case sourceISO:
+			case installISO, installManual:
 				fmt.Printf("VM %q is installing manually; after the OS is installed and ssh.key is authorized, run: vmlite provision %s\n", cfg.Name, configPath)
 			}
 		}
@@ -234,6 +256,9 @@ func runUp(args []string) error {
 		if *dryRun {
 			fmt.Printf("Would start VM %q\n", cfg.Name)
 			return nil
+		}
+		if err := libvirt.RemoveStaleTransientOverlays(uri, cfg.Name); err != nil {
+			return err
 		}
 		if _, err := runVirsh(uri, "start", cfg.Name); err != nil {
 			return fmt.Errorf("start VM %q: %w", cfg.Name, err)

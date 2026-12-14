@@ -48,6 +48,32 @@ func commands() []command {
 			},
 		},
 		{
+			Name:    "adopt",
+			Summary: "Attach vmlite state and a compiled spec to an existing domain",
+			Usage:   "vmlite adopt [options] [config.json]",
+			Flags: func() *flag.FlagSet {
+				fs, _, _ := adoptFlagSet()
+				return fs
+			},
+			Examples: []string{
+				"vmlite adopt vm.json",
+				"vmlite adopt --force vm.json",
+			},
+		},
+		{
+			Name:    "render",
+			Summary: "Print the compiled spec or virt-install command",
+			Usage:   "vmlite render [--format virt-install|json] [config.json]",
+			Flags: func() *flag.FlagSet {
+				fs, _, _, _ := renderFlagSet()
+				return fs
+			},
+			Examples: []string{
+				"vmlite render vm.json",
+				"vmlite render --format json vm.json",
+			},
+		},
+		{
 			Name:    "provision",
 			Summary: "Run pending provisioners or finish an installer",
 			Usage:   "vmlite provision [options] [name|config.json]",

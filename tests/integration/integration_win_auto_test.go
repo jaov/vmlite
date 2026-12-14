@@ -87,37 +87,31 @@ func TestWindowsAutoinstall(t *testing.T) {
 	registerCleanup(t, systemURI, name)
 
 	cfg := Config{
-		Name:       name,
-		Memory:     4096,
-		CPUs:       2,
-		OSVariant:  envDefault("VMLITE_TEST_WINDOWS_OS_VARIANT", "win11"),
-		Firmware:   firmwareUEFI,
-		SecureBoot: true,
-		TPM:        &TPM{Version: tpmVersion20},
-		Source: Source{
-			Type: sourceISO,
-			Path: isoPath,
-			Installer: &Installer{
-				Type: "windows_autounattend",
-			},
-		},
-		Disk:     Disk{Size: 64, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2, Bus: diskBusSATA},
-		Network:  Network{Mode: networkModeDefault},
-		Graphics: Graphics{Type: graphicsNone},
+		Name:      name,
+		Memory:    4096,
+		CPUs:      2,
+		OSVariant: envDefault("VMLITE_TEST_WINDOWS_OS_VARIANT", "win11"),
+		Platform:  Platform{Type: platformWindows},
+		Boot:      Boot{Firmware: firmwareUEFI, SecureBoot: true},
+		TPM:       &TPM{Version: tpmVersion20},
+		Install:   Install{Type: installISO, Image: &Image{Path: isoPath}, Answer: &Answer{Type: "windows_autounattend"}},
+		Storage:   Storage{Disks: []StorageDisk{{Role: roleSystem, Size: 64, Path: filepath.Join(workDir, "disk.qcow2"), Format: diskFormatQCOW2, Bus: diskBusSATA}}},
+		Network:   Network{Mode: networkModeDefault},
+		Graphics:  Graphics{Type: graphicsNone},
 		Provisioners: []Provisioner{
 			{Type: "powershell", Inline: "Set-Content C:\\vmlite-windows-ok.txt 'windows-ok'\n", Run: "once"},
 		},
 	}
 	if os.Getenv("VMLITE_TEST_WINDOWS_LEGACY") == "1" {
-		cfg.Firmware = firmwareBIOS
-		cfg.SecureBoot = false
+		cfg.Boot.Firmware = firmwareBIOS
+		cfg.Boot.SecureBoot = false
 		cfg.TPM = nil
 		cfg.OSVariant = envDefault("VMLITE_TEST_WINDOWS_OS_VARIANT", "win10")
 	}
 	if unattendPath != "" {
-		cfg.Source.Installer.Config = unattendPath
+		cfg.Install.Answer.Config = unattendPath
 	} else {
-		cfg.Source.Installer.Windows = &WindowsInstaller{
+		cfg.Install.Answer.Windows = &WindowsInstaller{
 			Locale:   os.Getenv("VMLITE_TEST_WINDOWS_LOCALE"),
 			Timezone: os.Getenv("VMLITE_TEST_WINDOWS_TIMEZONE"),
 		}

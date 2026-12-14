@@ -3,6 +3,7 @@ package libvirt
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 )
@@ -117,4 +118,50 @@ func MemoryMiB(domain DomainXML) (int64, error) {
 	default:
 		return 0, fmt.Errorf("unexpected memory unit %q", domain.Memory.Unit)
 	}
+}
+
+// RemoveStaleTransientOverlays removes temporary disk overlays left behind by
+// a host crash or a forced stop. Libvirt names them <base>.TRANSIENT-<domain>.
+func RemoveStaleTransientOverlays(uri, name string) error {
+	out, err := Run(uri, "dumpxml", "--inactive", name)
+	if err != nil {
+		return fmt.Errorf("dumpxml %q: %w: %s", name, err, strings.TrimSpace(out))
+	}
+	for _, base := range transientBasePaths(out) {
+		overlay := base + ".TRANSIENT-" + name
+		if err := os.Remove(overlay); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("remove stale transient overlay %q: %w", overlay, err)
+		}
+	}
+	return nil
+}
+
+func transientBasePaths(xml string) []string {
+	var paths []string
+	for _, chunk := range strings.Split(xml, "<disk")[1:] {
+		block := "<disk" + chunk
+		if !strings.Contains(block, "<transient") {
+			continue
+		}
+		if end := strings.Index(block, "</disk>"); end >= 0 {
+			block = block[:end]
+		}
+		index := strings.Index(block, "<source file=")
+		if index < 0 {
+			continue
+		}
+		rest := block[index+len("<source file="):]
+		if len(rest) == 0 {
+			continue
+		}
+		quote := rest[0]
+		if quote != '\'' && quote != '"' {
+			continue
+		}
+		rest = rest[1:]
+		if end := strings.IndexByte(rest, quote); end >= 0 {
+			paths = append(paths, rest[:end])
+		}
+	}
+	return paths
 }

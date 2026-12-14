@@ -3,12 +3,22 @@
   "memory": 2048,
   "cpus": 2,
   "os_variant": "debian12",
-  "firmware": "bios",
-  "source": {
+  "platform": {
+    "type": "generic"
+  },
+  "boot": {
+    "firmware": "bios"
+  },
+  "install": {
     "type": "none"
   },
-  "disk": {
-    "size": 20
+  "storage": {
+    "disks": [
+      {
+        "role": "system",
+        "size": 20
+      }
+    ]
   },
   "mounts": [
     {
